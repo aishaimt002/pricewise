@@ -14,6 +14,9 @@ import React, { useState, useEffect } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from './firebase.js';
 import { View, ActivityIndicator } from 'react-native';
+import PrivacyPolicyScreen from './components/PrivacyPolicyScreen.js';
+import TermsConditionsScreen from './components/TermsConditionsScreen.js';
+import AboutScreen from './components/AboutScreen.js';
 
 const Stack = createNativeStackNavigator();
 
@@ -115,6 +118,22 @@ export default function App() {
             component={SettingScreen}
             options={{ headerShown: false }}
           />
+          <Stack.Screen
+            name="PrivacyPolicyScreen"
+            component={PrivacyPolicyScreen}
+            options={{ headerShown: false }}
+          />
+           <Stack.Screen
+            name="TermsConditionsScreen"
+            component={TermsConditionsScreen}
+            options={{ headerShown: false }}
+          />
+           <Stack.Screen
+            name="AboutScreen"
+            component={AboutScreen}
+            options={{ headerShown: false }}
+          />
+          
      </>
     ) : (
       <Stack.Screen

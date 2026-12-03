@@ -1,30 +1,89 @@
-import React from "react"
+import React, { useEffect, useState } from "react"
 import { View, Text, StyleSheet, Image, TouchableOpacity, Switch } from "react-native";
 import { ToggleButton } from "react-native-paper";
 import { Button } from "react-native-paper";
 import { signOut } from 'firebase/auth';
-import { auth } from '../firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '../firebase';
+import { PrivacyPolicyScreen} from "../components/PrivacyPolicyScreen";
+import { AboutScreen } from "../components/AboutScreen";
+import { TermsConditionsScreen } from "./TermsConditionsScreen";
+import { useNavigation } from '@react-navigation/native';
 
 export default function SettingScreen() {
+    const navigation = useNavigation();
     const [isSwitchOn, setIsSwitchOn] = React.useState(false);
     const onToggleSwitch = () => setIsSwitchOn(!isSwitchOn);
+    const [userName, setUserName] = useState('');
+    const [userEmail, setUserEmail] = useState('');
+
+    useEffect(() => {
+        const fetchuserProfile = async () => {
+            const currentUser = auth.currentUser;
+            if (!currentUser) return;
+
+            try {
+                const userRef = doc(db, 'users', currentUser.uid);
+                const userSnap = await getDoc(userRef);
+
+                if (userSnap.exists()) {
+                    const userData = userSnap.data();
+                    setUserName(userData.displayName || currentUser.displayName || '');
+                    setUserEmail(userData.email || currentUser.email || '');
+                }
+                else {
+                    setUserName(currentUser.displayName || '');
+                    setUserEmail(currentUser.email || '');
+                }
+            }
+            catch (error) {
+                console.log('Profile fetch error:', error);
+            }
+        }
+        fetchuserProfile()
+    }, [])
+
+    //get the avatars initial 
+    const getInitials = (name) => {
+        const nameParts = name.trim().split(/\s+/);
+        if (nameParts.length === 0 || !nameParts[0]) return '';
+
+        if (nameParts.length === 1) {
+            return nameParts[0].charAt(0).toUpperCase();
+        }
+        return (
+            nameParts[0].charAt(0) +
+            nameParts[nameParts.length - 1].charAt(0)
+        ).toUpperCase();
+    }
+
 
     const handleSignOut = async () => {
-        try{
+        try {
             await signOut(auth);
             console.log("User signed out successfully");
         }
-        catch(error){
+        catch (error) {
             console.error("Logout error:", error);
         }
     }
+
+    const handleChangePassword = async () => {
+        try{
+            await signOut(auth);
+        }
+        catch(error){
+            console.log("Logout error:", error);
+        }
+    }
+
     return (
         <View style={styles.Container}>
             <View style={styles.firstSession}>
                 <Text style={{ fontSize: 16, fontWeight: 'bold', letterSpacing: 1 }}>Settings</Text>
                 <Text style={{ fontSize: 12, color: '#718079', fontWeight: '400' }}>Account & Perferences</Text>
             </View>
-            <View style={styles.secondSession}>
+            {/* <View style={styles.secondSession}>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                     <View style={styles.avatar}>
                         <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#7F5600' }}>AM</Text>
@@ -38,10 +97,60 @@ export default function SettingScreen() {
                 <View style={{ backgroundColor: '#fffff', justifyContent: 'space-between', left: 80, top: 16, padding: 8, borderRadius: 20, borderWidth: 1, borderColor: '#afafaf', height: 40 }}>
                     <Image source={require('../assets/edit.png')} />
                 </View>
+            </View> */}
+            <View style={styles.secondSession}>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <View style={styles.avatar}>
+                        <Text style={{
+                            fontSize: 18,
+                            fontWeight: 'bold',
+                            color: '#7F5600'
+                        }}>
+                            {getInitials(userName)}
+                        </Text>
+                    </View>
+
+                    <View style={styles.content}>
+                        <Text style={{
+                            color: '#006E54',
+                            fontSize: 14,
+                            fontWeight: 'bold',
+                            letterSpacing: 1
+                        }}>
+                            YOUR PROFILE
+                        </Text>
+
+                        <Text style={{ fontSize: 16, fontWeight: 'bold' }}>
+                            {userName || 'User'}
+                        </Text>
+
+                        <Text style={{
+                            fontSize: 12,
+                            fontWeight: 'semibold',
+                            color: '#6D817A'
+                        }}>
+                            {userEmail}
+                        </Text>
+                    </View>
+                </View>
+{/* 
+                <View style={{
+                    backgroundColor: '#ffffff',
+                    justifyContent: 'space-between',
+                    left: 80,
+                    top: 16,
+                    padding: 8,
+                    borderRadius: 20,
+                    borderWidth: 1,
+                    borderColor: '#afafaf',
+                    height: 40
+                }}>
+                    <Image source={require('../assets/edit.png')} />
+                </View> */}
             </View>
             <View style={{ top: 18 }}>
                 <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#4c7164', top: 35, letterSpacing: 1 }}>ACCOUNT & SECURITY</Text>
-                <TouchableOpacity style={styles.accountsecurity}>
+                <TouchableOpacity style={styles.accountsecurity} onPress={handleChangePassword}>
                     <Image source={require('../assets/security.png')} style={{
                         backgroundColor: '#F1F2ED',
                         padding: 20,
@@ -82,7 +191,7 @@ export default function SettingScreen() {
                     flexDirection: 'row',
                     gap: 12,
                     marginTop: 20
-                }}>
+                }} onPress={() => navigation.navigate('PrivacyPolicyScreen')}>
                     <View style={{ gap: 3 }}>
                         <Text style={{ color: '#000000', fontWeight: '500' }}>Privacy Policy</Text>
                     </View>
@@ -97,7 +206,7 @@ export default function SettingScreen() {
                     flexDirection: 'row',
                     gap: 12,
                     marginTop: 12
-                }}>
+                }} onPress={() => navigation.navigate('TermsConditionsScreen')}>
                     <View style={{ gap: 3 }}>
                         <Text style={{ color: '#000000', fontWeight: '500' }}>Terms & Conditions</Text>
                     </View>
@@ -112,7 +221,7 @@ export default function SettingScreen() {
                     flexDirection: 'row',
                     gap: 12,
                     marginTop: 12
-                }}>
+                }} onPress={() => navigation.navigate('AboutScreen')}>
                     <View style={{ gap: 3 }}>
                         <Text style={{ color: '#000000', fontWeight: '500' }}>About Price Wise</Text>
                     </View>
